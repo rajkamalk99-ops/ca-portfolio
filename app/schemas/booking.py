@@ -101,4 +101,5 @@ class HealthResponse(BaseModel):
     ok: bool = True
     environment: str
     email_enabled: bool
+    database_backend: str = "unknown"
     consult_types: list[str] = Field(default_factory=lambda: list(CONSULT_TYPES))

@@ -60,6 +60,21 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _normalise_postgres_driver(cls, value: str) -> str:
+        """Add the psycopg (v3) driver prefix if a bare Postgres URL is given.
+
+        Railway/Render hand out `postgresql://…`, which SQLAlchemy maps to the
+        psycopg2 driver — not installed here. Rewriting it to
+        `postgresql+psycopg://…` means a pasted connection string just works.
+        """
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return value.replace(prefix, "postgresql+psycopg://", 1)
+        return value
+
     @property
     def email_enabled(self) -> bool:
         return bool(self.smtp_host and self.owner_email)
@@ -67,6 +82,15 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
+
+    @property
+    def database_backend(self) -> str:
+        """Human-readable backend name, handy for health checks and logs."""
+        if self.is_sqlite:
+            return "sqlite"
+        if "postgresql" in self.database_url:
+            return "postgresql"
+        return "other"
 
 
 @lru_cache

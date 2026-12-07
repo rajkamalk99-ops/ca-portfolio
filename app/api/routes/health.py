@@ -15,5 +15,6 @@ def health() -> HealthResponse:
         ok=True,
         environment=settings.environment,
         email_enabled=settings.email_enabled,
+        database_backend=settings.database_backend,
         consult_types=list(CONSULT_TYPES),
     )
