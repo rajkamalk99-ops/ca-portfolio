@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import socket
 from datetime import date
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
@@ -214,19 +215,43 @@ def _apply_from(msg: EmailMessage) -> None:
 # transport
 # --------------------------------------------------------------------------
 
+def _resolve_ipv4(host: str) -> str:
+    """Resolve a hostname to its IPv4 address.
+
+    Many container platforms (Railway, Render, Fly) have no IPv6 route. Python
+    tries the first address returned by getaddrinfo, which is often IPv6, and
+    the connection dies with `OSError: [Errno 101] Network is unreachable`.
+    Resolving to IPv4 explicitly avoids that failure mode.
+    """
+    try:
+        infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
+    except socket.gaierror:
+        return host  # let smtplib raise the real error
+    if not infos:
+        return host
+    return infos[0][4][0]
+
+
+def _open_connection(timeout: int) -> smtplib.SMTP:
+    """Open an SMTP connection over IPv4, using TLS where appropriate."""
+    host = _resolve_ipv4(settings.smtp_host)
+
+    if settings.smtp_secure or settings.smtp_port == 465:
+        return smtplib.SMTP_SSL(host, settings.smtp_port, timeout=timeout)
+
+    server = smtplib.SMTP(host, settings.smtp_port, timeout=timeout)
+    server.ehlo()
+    if server.has_extn("starttls"):
+        server.starttls()
+        server.ehlo()
+    return server
+
+
 def _send(message: EmailMessage) -> tuple[str, str | None]:
     """Send one message. Returns (status, error_message)."""
     try:
-        if settings.smtp_secure or settings.smtp_port == 465:
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=20) as server:
-                _login_and_send(server, message)
-        else:
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as server:
-                server.ehlo()
-                if server.has_extn("starttls"):
-                    server.starttls()
-                    server.ehlo()
-                _login_and_send(server, message)
+        with _open_connection(timeout=20) as server:
+            _login_and_send(server, message)
         return "sent", None
     except Exception as exc:
         logger.error("Email delivery failed to %s: %s", message["To"], exc)
@@ -244,18 +269,9 @@ def verify_email_transport() -> tuple[bool, str | None]:
     if not settings.email_enabled:
         return False, "SMTP not configured"
     try:
-        if settings.smtp_secure or settings.smtp_port == 465:
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=10) as server:
-                if settings.smtp_user:
-                    server.login(settings.smtp_user, settings.smtp_password)
-        else:
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as server:
-                server.ehlo()
-                if server.has_extn("starttls"):
-                    server.starttls()
-                    server.ehlo()
-                if settings.smtp_user:
-                    server.login(settings.smtp_user, settings.smtp_password)
+        with _open_connection(timeout=10) as server:
+            if settings.smtp_user:
+                server.login(settings.smtp_user, settings.smtp_password)
         return True, None
     except Exception as exc:
         return False, str(exc)
