@@ -33,13 +33,20 @@ WORKDIR /app
 
 COPY --from=builder --chown=appuser:appuser /app /app
 
-# Pre-create the SQLite directory with correct ownership. Without this a named
-# volume mounts as root and appuser cannot create the database file.
-RUN mkdir -p /data && chown appuser:appuser /data
+# Create writable data directories. Both must exist and be owned by appuser:
+#   /app/data -> default SQLite location (ephemeral, dev only)
+#   /data     -> Docker named-volume mount point
+# Also chown /app itself: WORKDIR creates it as root, so COPY --chown only
+# fixes the contents, leaving the directory unwritable for appuser.
+RUN mkdir -p /app/data /data && chown -R appuser:appuser /app /data
 
+# Default DATABASE_URL to the persistent volume. Railway should override this
+# with a Postgres URL; a local `docker compose up` gets durable SQLite storage
+# instead of writing into the throwaway image layer.
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    DATABASE_URL="sqlite:////data/bookings.db"
 
 USER appuser
 
