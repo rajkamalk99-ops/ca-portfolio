@@ -2,7 +2,9 @@
 name = "ca-portfolio"
 version = "1.0.0"
 description = "FinTax Insights by CA Vivek — website + consultation booking API"
-readme = "README.md"
+# Inline readme: the Docker build excludes README.md, so referencing the file
+# would break `uv sync` inside the image.
+readme = { text = "FinTax Insights by CA Vivek — website + consultation booking API.", content-type = "text/markdown" }
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
 

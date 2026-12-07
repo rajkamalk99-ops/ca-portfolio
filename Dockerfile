@@ -35,6 +35,10 @@ WORKDIR /app
 
 COPY --from=builder --chown=appuser:appuser /app /app
 
+# Pre-create the SQLite directory with correct ownership. Without this a named
+# volume mounts as root and appuser cannot create the database file.
+RUN mkdir -p /data && chown appuser:appuser /data
+
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

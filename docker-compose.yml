@@ -7,8 +7,9 @@ services:
     env_file:
       - .env
     environment:
-      # Inside Docker the DB lives on a volume, not ./data
-      DATABASE_URL: sqlite:////data/bookings.db
+      # Default to a SQLite file on the named volume. Set DATABASE_URL in .env
+      # (or below) to use Postgres instead — this default must not override it.
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/bookings.db}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
     volumes:
       - db-data:/data
