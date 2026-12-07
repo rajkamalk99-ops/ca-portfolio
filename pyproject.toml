@@ -18,9 +18,6 @@ dependencies = [
     "email-validator>=2.2.0",
     "psycopg[binary]>=3.2.0",
     "python-dotenv>=1.0.1",
-    # HTTP client for HTTPS-based email delivery (Resend). Runtime, not dev:
-    # many PaaS hosts block outbound SMTP ports.
-    "httpx>=0.28.0",
 ]
 
 [dependency-groups]
