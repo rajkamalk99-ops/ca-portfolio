@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Bookings — FinTax Insights Admin</title>
+<style>
+  :root{--navy:#0b2447;--gold:#c9a227;--line:#e3e9f2;--muted:#5b6b7c}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f5f8fc;color:#1f2a37;padding:28px}
+  h1{font-family:Georgia,serif;color:var(--navy);font-size:1.5rem;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:.88rem;margin-bottom:20px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  input,select,button{padding:9px 13px;border:1px solid var(--line);border-radius:8px;font-size:.9rem;font-family:inherit;background:#fff}
+  button{background:var(--navy);color:#fff;border-color:var(--navy);cursor:pointer;font-weight:600}
+  button:hover{background:#133a6d}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 18px rgba(11,36,71,.07);font-size:.86rem}
+  th{background:var(--navy);color:#fff;text-align:left;padding:11px 12px;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase}
+  td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:top}
+  tr:hover td{background:#fbfcfe}
+  .msg{max-width:340px;color:var(--muted)}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+  .s-new{background:#fdf6e0;color:#8a6d12}
+  .s-contacted{background:#e0f0ff;color:#0b5aa0}
+  .s-scheduled{background:#e8e5ff;color:#4b3fa8}
+  .s-completed{background:#ecfdf3;color:#0a7a3d}
+  .s-cancelled{background:#fef2f2;color:#b42318}
+  .empty{padding:40px;text-align:center;color:var(--muted);background:#fff;border-radius:12px}
+  .err{background:#fef2f2;border:1px solid #f5b5b5;color:#b42318;padding:12px 16px;border-radius:10px;margin-bottom:16px;display:none}
+</style>
+</head>
+<body>
+  <h1>Consultation Bookings</h1>
+  <p class="sub">Read-only view of the <code>bookings</code> table. Requires your admin token.</p>
+
+  <div class="err" id="err"></div>
+
+  <div class="bar">
+    <input id="token" type="password" placeholder="Admin token" style="min-width:260px">
+    <select id="status">
+      <option value="">All statuses</option>
+      <option value="new">New</option>
+      <option value="contacted">Contacted</option>
+      <option value="scheduled">Scheduled</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+    <button id="load">Load bookings</button>
+    <span id="count" class="sub" style="margin:0"></span>
+  </div>
+
+  <div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load(){
+  const token = $("token").value.trim();
+  const status = $("status").value;
+  $("err").style.display = "none";
+  if(!token){ $("err").textContent = "Enter your admin token."; $("err").style.display = "block"; return; }
+
+  const qs = new URLSearchParams({ limit: "200" });
+  if(status) qs.set("status", status);
+
+  try{
+    const res = await fetch(`/api/bookings?${qs}`, { headers: { "x-admin-token": token } });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+
+    $("count").textContent = `${data.total} record${data.total === 1 ? "" : "s"}`;
+
+    if(!data.bookings.length){
+      $("out").innerHTML = `<div class="empty">No bookings yet.</div>`;
+      return;
+    }
+
+    $("out").innerHTML = `<table>
+      <thead><tr><th>#</th><th>Received</th><th>Name</th><th>Contact</th><th>Type</th><th>Preferred</th><th>Message</th><th>Status</th></tr></thead>
+      <tbody>${data.bookings.map(b=>`<tr>
+        <td>${b.id}</td>
+        <td>${esc(b.created_at)}</td>
+        <td><strong>${esc(b.name)}</strong></td>
+        <td>${esc(b.phone)}${b.email?`<br><span class="sub">${esc(b.email)}</span>`:""}</td>
+        <td>${esc(b.consult_type)}</td>
+        <td>${esc(b.preferred_date || "—")}</td>
+        <td class="msg">${esc(b.message)}</td>
+        <td><span class="pill s-${esc(b.status)}">${esc(b.status)}</span></td>
+      </tr>`).join("")}</tbody>
+    </table>`;
+  }catch(err){
+    $("err").textContent = err.message;
+    $("err").style.display = "block";
+    $("out").innerHTML = "";
+  }
+}
+
+$("load").addEventListener("click", load);
+$("token").addEventListener("keydown", e => { if(e.key === "Enter") load(); });
+</script>
+</body>
+</html>

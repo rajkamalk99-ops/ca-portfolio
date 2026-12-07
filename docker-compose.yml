@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Inside Docker the DB lives on a volume, not ./data
+      DATABASE_URL: sqlite:////data/bookings.db
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+    volumes:
+      - db-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  db-data:

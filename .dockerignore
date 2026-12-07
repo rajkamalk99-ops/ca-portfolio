@@ -1,0 +1,22 @@
+# Copy to .dockerignore — keeps build context small and avoids leaking secrets.
+.git/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-shm
+*.db-wal
+tests/
+scripts/
+README.md
+.DS_Store
