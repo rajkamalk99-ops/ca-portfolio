@@ -17,6 +17,8 @@ class Booking(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     phone: Mapped[str] = mapped_column(String(20), nullable=False)
     email: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(80), nullable=True)
     preferred_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     consult_type: Mapped[str] = mapped_column(String(40), nullable=False)

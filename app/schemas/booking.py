@@ -24,6 +24,8 @@ class BookingCreate(BaseModel):
     name: Annotated[str, Field(min_length=2, max_length=120)]
     phone: PhoneStr
     email: EmailStr | None = None
+    country: Annotated[str, Field(min_length=2, max_length=80)] | None = None
+    city: Annotated[str, Field(min_length=1, max_length=80)] | None = None
     preferred_date: date | None = None
     consult_type: ConsultTypeId
     message: Annotated[str, Field(min_length=10, max_length=4000)]
@@ -44,9 +46,9 @@ class BookingCreate(BaseModel):
             return None
         return value
 
-    @field_validator("source", mode="before")
+    @field_validator("source", "country", "city", mode="before")
     @classmethod
-    def _blank_source_is_none(cls, value: object) -> object:
+    def _blank_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
@@ -61,6 +63,8 @@ class BookingRead(BaseModel):
     name: str
     phone: str
     email: str | None
+    country: str | None
+    city: str | None
     preferred_date: date | None
     consult_type: str
     message: str

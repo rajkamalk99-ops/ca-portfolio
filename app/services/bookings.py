@@ -13,6 +13,8 @@ def create_booking(db: Session, payload: BookingCreate, *, ip: str | None, user_
         name=payload.name,
         phone=payload.phone,
         email=str(payload.email) if payload.email else None,
+        country=payload.country,
+        city=payload.city,
         preferred_date=payload.preferred_date,
         consult_type=payload.consult_type,
         message=payload.message,

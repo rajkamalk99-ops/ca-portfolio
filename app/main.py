@@ -14,6 +14,8 @@ from app.core.config import settings
 from app.services.email import verify_email_transport
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+# Compiled React bundle (see ui/vite.config.js). Absent until `npm run build`.
+ASSETS_DIR = STATIC_DIR / "assets"
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
@@ -66,7 +68,9 @@ def create_app() -> FastAPI:
     app.include_router(bookings.router)
 
     # --- static site -----------------------------------------------------
-    app.mount("/assets", StaticFiles(directory=STATIC_DIR), name="assets")
+    # Hashed JS/CSS emitted by Vite. check_dir=False keeps the app bootable
+    # before the UI has been built.
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR, check_dir=False), name="assets")
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
@@ -78,7 +82,11 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(404)
     async def not_found(request: Request, _exc):
-        if request.url.path.startswith("/api/"):
+        path = request.url.path
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "Not found."}, status_code=404)
+        # Never mask a missing bundle file with the SPA shell.
+        if path.startswith("/assets/"):
             return JSONResponse({"detail": "Not found."}, status_code=404)
         # Client-side routed SPA: serve the shell for any unknown page.
         return FileResponse(STATIC_DIR / "index.html")
