@@ -21,6 +21,5 @@ scripts/
 README.md
 .DS_Store
 
-# UI sources are needed for the ui build stage, but not its installed deps.
-ui/node_modules/
-ui/dist/
+# UI sources are not needed: the compiled bundle is committed in app/static.
+ui/

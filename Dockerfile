@@ -1,17 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# ---------- ui build stage: compile the React front-end ----------
-FROM node:22-slim AS ui
-
-WORKDIR /ui
-
-# Install from the lockfile first so this layer caches well.
-COPY ui/package.json ui/package-lock.json ./
-RUN npm ci
-
-COPY ui/ ./
-# Vite writes straight into ../app/static (see ui/vite.config.js).
-RUN npm run build
+# The React front-end is NOT built here. Run `cd ui && npm run build` locally
+# and commit the output in app/static before building this image. That keeps
+# Node out of the image and makes the build reproducible from the repo alone.
 
 
 # ---------- build stage: resolve dependencies with uv ----------
@@ -32,8 +23,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
-# Overwrite the committed build with a fresh one from the ui stage.
-COPY --from=ui /app/static ./app/static
+# Fail fast if the UI bundle was never built/committed.
+RUN test -f app/static/index.html || (echo "app/static/index.html missing — run 'cd ui && npm run build' and commit the output" >&2; exit 1)
 RUN uv sync --frozen --no-dev
 
 

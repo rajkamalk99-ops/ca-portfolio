@@ -34,8 +34,9 @@ API documentation.
 ### Working on the UI
 
 The front-end lives in [`ui/`](./ui) (React + Vite) and compiles into
-`app/static`, which FastAPI serves. A pre-built copy is committed, so the
-Python app runs without Node — but rebuild after any UI change.
+`app/static`, which FastAPI serves. The compiled bundle is committed, so the
+Python app and the Docker image run without Node — but rebuild and commit after
+any UI change.
 
 ```bash
 cd ui
@@ -46,6 +47,10 @@ npm run build        # writes app/static/index.html, admin.html, assets/
 
 Run the FastAPI server alongside `npm run dev` so the booking form and admin
 page have a live API.
+
+> **Commit the build output.** The Dockerfile does not run `npm`; it copies
+> `app/static` as-is. If you change anything under `ui/`, run `npm run build`
+> and commit the regenerated files in `app/static` in the same commit.
 
 ### Common commands
 
@@ -232,9 +237,11 @@ On startup the server logs whether SMTP verified successfully.
 docker compose up --build
 ```
 
-The container runs `alembic upgrade head` then starts uvicorn, and persists the
-database in a named volume. For Postgres, set `DATABASE_URL` in `.env` and add a
-`db` service to `docker-compose.yml`.
+The image contains no Node toolchain: the compiled UI in `app/static` is copied
+in as-is, so run `cd ui && npm run build` and commit the output before building
+the image. The container runs `alembic upgrade head` then starts uvicorn, and
+persists the database in a named volume. For Postgres, set `DATABASE_URL` in
+`.env` and add a `db` service to `docker-compose.yml`.
 
 ---
 
