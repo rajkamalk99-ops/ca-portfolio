@@ -1,0 +1,311 @@
+"""SMTP email notifications for new bookings."""
+
+from __future__ import annotations
+
+import logging
+import smtplib
+import socket
+from datetime import date
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid
+
+from app.core.config import settings
+from app.core.constants import BRAND_EMAIL, BRAND_HOURS, BRAND_NAME, BRAND_PHONE, consult_label
+from app.models.booking import Booking
+from app.schemas.booking import EmailDeliveryStatus
+
+logger = logging.getLogger(__name__)
+
+
+# --------------------------------------------------------------------------
+# formatting helpers
+# --------------------------------------------------------------------------
+
+def _escape(value: object) -> str:
+    """Minimal HTML escaping for values interpolated into the email body."""
+    return (
+        str(value)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&#39;")
+    )
+
+
+def _location(booking: Booking) -> str:
+    """City and country as one line, skipping whichever is missing."""
+    parts = [part for part in (booking.city, booking.country) if part]
+    return ", ".join(parts) if parts else "—"
+
+
+def _format_date(value: date | None) -> str:
+    if value is None:
+        return "— (no preference given)"
+    return value.strftime("%a, %d %b %Y")
+
+
+def _row(label: str, value: str | None, *, multiline: bool = False) -> str:
+    if not value:
+        return ""
+    content = f'<div style="white-space:pre-wrap;">{_escape(value)}</div>' if multiline else _escape(value)
+    return (
+        '<tr>'
+        f'<td style="padding:9px 0;border-bottom:1px solid #eef2f8;width:150px;'
+        f'vertical-align:top;font-size:12px;font-weight:700;letter-spacing:.04em;'
+        f'text-transform:uppercase;color:#5b6b7c;">{_escape(label)}</td>'
+        f'<td style="padding:9px 0;border-bottom:1px solid #eef2f8;vertical-align:top;">{content}</td>'
+        '</tr>'
+    )
+
+
+def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str:
+    footer = (
+        f'<p style="margin:20px 0 0;font-size:12.5px;line-height:1.6;color:#5b6b7c;">{footer_note}</p>'
+        if footer_note
+        else ""
+    )
+    return f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
+<body style="margin:0;padding:0;background:#f5f8fc;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#1f2a37;">
+  <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div style="background:#0b2447;border-radius:14px 14px 0 0;padding:22px 26px;">
+      <div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#fff;">FinTax Insights</div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e6c968;margin-top:2px;">by CA Vivek</div>
+    </div>
+    <div style="background:#fff;border:1px solid #e3e9f2;border-top:none;border-radius:0 0 14px 14px;padding:26px;">
+      <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:21px;color:#0b2447;">{heading}</h1>
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#5b6b7c;">{intro}</p>
+      <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;">
+        {rows}
+      </table>
+      {footer}
+    </div>
+    <div style="padding:16px 4px;text-align:center;font-size:11.5px;line-height:1.6;color:#8b98a6;">
+      {_escape(BRAND_NAME)} · {_escape(BRAND_PHONE)} · {_escape(BRAND_EMAIL)}<br/>
+      {_escape(BRAND_HOURS)}<br/>
+      General information only — not professional advice.
+    </div>
+  </div>
+</body></html>"""
+
+
+# --------------------------------------------------------------------------
+# message builders
+# --------------------------------------------------------------------------
+
+def _owner_message(booking: Booking) -> EmailMessage:
+    label = consult_label(booking.consult_type)
+    msg = EmailMessage()
+    msg["Subject"] = f"New consultation request #{booking.id} — {label}"
+    msg["To"] = settings.owner_email
+    if booking.email:
+        msg["Reply-To"] = booking.email
+    _apply_from(msg)
+
+    msg.set_content(
+        "\n".join(
+            [
+                f"New consultation request (#{booking.id})",
+                "",
+                f"Name:           {booking.name}",
+                f"Phone:          {booking.phone}",
+                f"Email:          {booking.email or '—'}",
+                f"Location:       {_location(booking)}",
+                f"Type:           {label}",
+                f"Preferred date: {booking.preferred_date or '—'}",
+                f"Received:       {booking.created_at}",
+                "",
+                "Message:",
+                booking.message,
+                "",
+                f"Manage: {settings.public_url}/admin.html",
+            ]
+        )
+    )
+
+    note = (
+        "Reply to this email to respond directly to the client."
+        if booking.email
+        else "No email address was provided — call or WhatsApp instead."
+    )
+    msg.add_alternative(
+        _shell(
+            heading="New consultation request",
+            intro=f"Request <strong>#{booking.id}</strong> was submitted through the website.",
+            rows="".join(
+                [
+                    _row("Name", booking.name),
+                    _row("Phone", booking.phone),
+                    _row("Email", booking.email or "—"),
+                    _row("Location", _location(booking)),
+                    _row("Type", label),
+                    _row("Preferred date", _format_date(booking.preferred_date)),
+                    _row("Received", str(booking.created_at)),
+                    _row("Message", booking.message, multiline=True),
+                ]
+            ),
+            footer_note=note,
+        ),
+        subtype="html",
+    )
+    return msg
+
+
+def _customer_message(booking: Booking) -> EmailMessage:
+    label = consult_label(booking.consult_type)
+    msg = EmailMessage()
+    msg["Subject"] = f"We've received your consultation request (#{booking.id})"
+    msg["To"] = booking.email or ""
+    msg["Reply-To"] = settings.reply_to or BRAND_EMAIL
+    _apply_from(msg)
+
+    msg.set_content(
+        "\n".join(
+            [
+                f"Dear {booking.name},",
+                "",
+                "Thank you for reaching out. We have received your consultation request "
+                "and will contact you shortly to confirm the appointment.",
+                "",
+                f"Reference:      #{booking.id}",
+                f"Consultation:   {label}",
+                f"Preferred date: {booking.preferred_date or 'Not specified'}",
+                "",
+                "Your message:",
+                booking.message,
+                "",
+                f"If you need to reach us sooner, call {BRAND_PHONE} or reply to this email.",
+                "",
+                BRAND_NAME,
+                BRAND_HOURS,
+            ]
+        )
+    )
+
+    msg.add_alternative(
+        _shell(
+            heading="We've received your request",
+            intro=(
+                f"Dear {_escape(booking.name)}, thank you for reaching out. We have received "
+                "your consultation request and will contact you shortly to confirm the appointment."
+            ),
+            rows="".join(
+                [
+                    _row("Reference", f"#{booking.id}"),
+                    _row("Consultation", label),
+                    _row("Preferred date", _format_date(booking.preferred_date)),
+                    _row("Your message", booking.message, multiline=True),
+                ]
+            ),
+            footer_note=(
+                f'Need to reach us sooner? Call <a href="tel:{_escape(BRAND_PHONE)}" '
+                f'style="color:#133a6d;">{_escape(BRAND_PHONE)}</a> or simply reply to this email.'
+            ),
+        ),
+        subtype="html",
+    )
+    return msg
+
+
+def _apply_from(msg: EmailMessage) -> None:
+    from_header = settings.mail_from or settings.smtp_user or BRAND_EMAIL
+    # Allow either a bare address or "Name <address>".
+    if "<" in from_header:
+        msg["From"] = from_header
+    else:
+        msg["From"] = formataddr((BRAND_NAME, from_header))
+    msg["Date"] = formatdate(localtime=False)
+    msg["Message-ID"] = make_msgid(domain="fintaxinsights.in")
+
+
+# --------------------------------------------------------------------------
+# transport
+# --------------------------------------------------------------------------
+
+def _resolve_ipv4(host: str) -> str:
+    """Resolve a hostname to its IPv4 address.
+
+    Many container platforms (Railway, Render, Fly) have no IPv6 route. Python
+    tries the first address returned by getaddrinfo, which is often IPv6, and
+    the connection dies with `OSError: [Errno 101] Network is unreachable`.
+    Resolving to IPv4 explicitly avoids that failure mode.
+    """
+    try:
+        infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
+    except socket.gaierror:
+        return host  # let smtplib raise the real error
+    if not infos:
+        return host
+    return infos[0][4][0]
+
+
+def _open_connection(timeout: int) -> smtplib.SMTP:
+    """Open an SMTP connection over IPv4, using TLS where appropriate."""
+    host = _resolve_ipv4(settings.smtp_host)
+
+    if settings.smtp_secure or settings.smtp_port == 465:
+        return smtplib.SMTP_SSL(host, settings.smtp_port, timeout=timeout)
+
+    server = smtplib.SMTP(host, settings.smtp_port, timeout=timeout)
+    server.ehlo()
+    if server.has_extn("starttls"):
+        server.starttls()
+        server.ehlo()
+    return server
+
+
+def _send(message: EmailMessage) -> tuple[str, str | None]:
+    """Send one message. Returns (status, error_message)."""
+    try:
+        with _open_connection(timeout=20) as server:
+            _login_and_send(server, message)
+        return "sent", None
+    except Exception as exc:
+        logger.error("Email delivery failed to %s: %s", message["To"], exc)
+        return "failed", str(exc)
+
+
+def _login_and_send(server: smtplib.SMTP, message: EmailMessage) -> None:
+    if settings.smtp_user:
+        server.login(settings.smtp_user, settings.smtp_password)
+    server.send_message(message)
+
+
+def verify_email_transport() -> tuple[bool, str | None]:
+    """Check SMTP credentials at startup. Returns (ok, error_message)."""
+    if not settings.email_enabled:
+        return False, "SMTP not configured"
+    try:
+        with _open_connection(timeout=10) as server:
+            if settings.smtp_user:
+                server.login(settings.smtp_user, settings.smtp_password)
+        return True, None
+    except Exception as exc:
+        return False, str(exc)
+
+
+def send_booking_emails(booking: Booking) -> EmailDeliveryStatus:
+    """Send owner alert + customer acknowledgement.
+
+    Never raises: a booking must never be lost because SMTP is unavailable.
+    """
+    if not settings.email_enabled:
+        logger.info("Email disabled — skipped notifications for booking #%s", booking.id)
+        return EmailDeliveryStatus(enabled=False, owner="skipped", customer="skipped")
+
+    owner_status, _ = _send(_owner_message(booking))
+    if owner_status == "sent":
+        logger.info("Owner notification sent for booking #%s", booking.id)
+
+    customer_status = "skipped"
+    if booking.email:
+        customer_status, _ = _send(_customer_message(booking))
+        if customer_status == "sent":
+            logger.info("Customer notification sent for booking #%s", booking.id)
+
+    return EmailDeliveryStatus(
+        enabled=True,
+        owner=owner_status,  # type: ignore[arg-type]
+        customer=customer_status,  # type: ignore[arg-type]
+    )
