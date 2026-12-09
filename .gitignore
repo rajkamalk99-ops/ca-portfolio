@@ -9,6 +9,12 @@ build/
 dist/
 *.egg-info/
 
+# --- Node / UI tooling ---
+node_modules/
+ui/node_modules/
+ui/dist/
+ui/.vite/
+
 # --- tooling caches ---
 .pytest_cache/
 .ruff_cache/
