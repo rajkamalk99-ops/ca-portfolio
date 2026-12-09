@@ -29,6 +29,22 @@ def test_create_booking_without_email(client: TestClient, valid_payload: dict):
     assert response.json()["email"]["customer"] == "skipped"
 
 
+def test_create_booking_stores_location(
+    client: TestClient, valid_payload: dict, admin_headers: dict[str, str]
+):
+    created = client.post("/api/bookings", json=valid_payload).json()
+
+    booking = client.get(f"/api/bookings/{created['id']}", headers=admin_headers).json()
+    assert booking["country"] == "India"
+    assert booking["city"] == "Hyderabad"
+
+
+def test_create_booking_location_optional(client: TestClient, valid_payload: dict):
+    payload = {**valid_payload, "country": "", "city": ""}
+    response = client.post("/api/bookings", json=payload)
+    assert response.status_code == 201
+
+
 def test_create_booking_blank_email_treated_as_none(client: TestClient, valid_payload: dict):
     payload = {**valid_payload, "email": ""}
     response = client.post("/api/bookings", json=payload)

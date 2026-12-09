@@ -74,6 +74,8 @@ def valid_payload() -> dict:
         "name": "Priya Sharma",
         "phone": "+91-9123456789",
         "email": "priya@example.com",
+        "country": "India",
+        "city": "Hyderabad",
         "preferred_date": "2026-12-18",
         "consult_type": "gst-notice",
         "message": "Need help with a GST notice for FY 2024-25 regarding an ITC mismatch.",

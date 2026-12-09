@@ -20,3 +20,7 @@ tests/
 scripts/
 README.md
 .DS_Store
+
+# UI sources are needed for the ui build stage, but not its installed deps.
+ui/node_modules/
+ui/dist/
