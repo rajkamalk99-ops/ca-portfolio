@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = ""
     owner_email: str = ""
-    reply_to: str = "hello@fintaxinsights.in"
+    reply_to: str = "supportteam@fintaxinsightsbycavivek.com"
 
     # --- rate limiting ---------------------------------------------------
     rate_limit_max: int = 5

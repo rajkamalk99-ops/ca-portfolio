@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import smtplib
 import socket
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
@@ -205,7 +205,69 @@ def _customer_message(booking: Booking) -> EmailMessage:
         ),
         subtype="html",
     )
+
+    # Attach calendar invite (.ics) when a preferred date is given
+    ical = _build_ical(booking)
+    if ical:
+        msg.add_attachment(
+            ical.encode("utf-8"),
+            filename="consultation.ics",
+            maintype="text",
+            subtype="calendar",
+        )
+
     return msg
+
+
+# --------------------------------------------------------------------------
+# calendar invite (.ics)
+# --------------------------------------------------------------------------
+
+def _build_ical(booking: Booking) -> str | None:
+    """Build an iCalendar (.ics) string for the consultation.
+
+    Returns ``None`` when there is no preferred date to attach the invite to.
+    """
+    if not booking.preferred_date:
+        return None
+
+    label = consult_label(booking.consult_type)
+    uid = make_msgid(domain="fintaxinsights.in").strip("<>")
+
+    # Default slot: 10:00–11:00 IST (UTC+5:30)
+    tz_offset = timedelta(hours=5, minutes=30)
+    dtstart = datetime.combine(booking.preferred_date, datetime.min.time()) + timedelta(hours=10)
+    dtend = dtstart + timedelta(hours=1)
+
+    def _format_dt(dt: datetime) -> str:
+        return dt.strftime("%Y%m%dT%H%M%S")
+
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//FinTaxInsights//Consultation//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:REQUEST",
+        "BEGIN:VEVENT",
+        f"UID:{uid}",
+        f"DTSTAMP:{_format_dt(datetime.now(timezone.utc))}Z",
+        f"DTSTART;TZID=Asia/Kolkata:{_format_dt(dtstart)}",
+        f"DTEND;TZID=Asia/Kolkata:{_format_dt(dtend)}",
+        f"SUMMARY:Consultation – {label}",
+        f"DESCRIPTION:Consultation with {booking.name}\\n\\n{booking.message or ''}",
+        f"ORGANIZER;CN={BRAND_NAME}:mailto:{settings.mail_from or BRAND_EMAIL}",
+        f"ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN={booking.name}:mailto:{booking.email or ''}",
+        "SEQUENCE:0",
+        "STATUS:CONFIRMED",
+        "BEGIN:VALARM",
+        "TRIGGER:-P1DT9H",
+        "ACTION:DISPLAY",
+        f"DESCRIPTION:Reminder – {label} with {BRAND_NAME}",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return "\r\n".join(lines) + "\r\n"
 
 
 def _apply_from(msg: EmailMessage) -> None:
