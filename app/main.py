@@ -29,13 +29,20 @@ async def lifespan(_app: FastAPI):
     logger.info("Starting %s (environment=%s)", settings.app_name, settings.environment)
 
     if settings.email_enabled:
+        transport = settings.email_transport
         ok, reason = verify_email_transport()
         if ok:
-            logger.info("SMTP connection verified — booking notifications are active.")
+            logger.info(
+                "%s connection verified — booking notifications are active.", transport.upper()
+            )
         else:
-            logger.warning("SMTP configured but verification failed: %s", reason)
+            logger.warning(
+                "%s configured but verification failed: %s", transport.upper(), reason
+            )
     else:
-        logger.info("Email notifications disabled (set SMTP_HOST and OWNER_EMAIL to enable).")
+        logger.info(
+            "Email notifications disabled (set OWNER_EMAIL plus SMTP or RESEND_API_KEY)."
+        )
 
     if not settings.admin_token:
         logger.info("Admin endpoints disabled (set ADMIN_TOKEN to enable).")
