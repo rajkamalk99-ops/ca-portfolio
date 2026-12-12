@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import smtplib
 import socket
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
@@ -234,8 +234,7 @@ def _build_ical(booking: Booking) -> str | None:
     label = consult_label(booking.consult_type)
     uid = make_msgid(domain="fintaxinsights.in").strip("<>")
 
-    # Default slot: 10:00–11:00 IST (UTC+5:30)
-    tz_offset = timedelta(hours=5, minutes=30)
+    # Default slot: 10:00-11:00 IST (UTC+5:30)
     dtstart = datetime.combine(booking.preferred_date, datetime.min.time()) + timedelta(hours=10)
     dtend = dtstart + timedelta(hours=1)
 
@@ -250,10 +249,10 @@ def _build_ical(booking: Booking) -> str | None:
         "METHOD:REQUEST",
         "BEGIN:VEVENT",
         f"UID:{uid}",
-        f"DTSTAMP:{_format_dt(datetime.now(timezone.utc))}Z",
+        f"DTSTAMP:{_format_dt(datetime.now(UTC))}Z",
         f"DTSTART;TZID=Asia/Kolkata:{_format_dt(dtstart)}",
         f"DTEND;TZID=Asia/Kolkata:{_format_dt(dtend)}",
-        f"SUMMARY:Consultation – {label}",
+        f"SUMMARY:Consultation - {label}",
         f"DESCRIPTION:Consultation with {booking.name}\\n\\n{booking.message or ''}",
         f"ORGANIZER;CN={BRAND_NAME}:mailto:{settings.mail_from or BRAND_EMAIL}",
         f"ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN={booking.name}:mailto:{booking.email or ''}",
@@ -262,7 +261,7 @@ def _build_ical(booking: Booking) -> str | None:
         "BEGIN:VALARM",
         "TRIGGER:-P1DT9H",
         "ACTION:DISPLAY",
-        f"DESCRIPTION:Reminder – {label} with {BRAND_NAME}",
+        f"DESCRIPTION:Reminder - {label} with {BRAND_NAME}",
         "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR",
