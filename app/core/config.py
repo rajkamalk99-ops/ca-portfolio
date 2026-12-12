@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     owner_email: str = ""
     reply_to: str = "supportteam@fintaxinsightsbycavivek.com"
 
+    # --- HTTPS email provider (Resend) -----------------------------------
+    # Railway/Render/Fly block outbound SMTP ports (25/465/587). An HTTPS API
+    # on port 443 always works. When RESEND_API_KEY is set it wins over SMTP,
+    # so production can deliver even where SMTP is firewalled.
+    resend_api_key: str = ""
+    # Verified sender, e.g. "FinTax Insights <supportteam@...>".
+    resend_from: str = ""
+
     # --- rate limiting ---------------------------------------------------
     rate_limit_max: int = 5
     rate_limit_window_seconds: int = 600
@@ -77,7 +85,19 @@ class Settings(BaseSettings):
 
     @property
     def email_enabled(self) -> bool:
+        """True when an HTTPS provider or SMTP is fully configured."""
+        if self.resend_api_key:
+            return bool(self.owner_email)
         return bool(self.smtp_host and self.owner_email)
+
+    @property
+    def email_transport(self) -> str:
+        """Active delivery mechanism: 'resend', 'smtp', or 'none'."""
+        if self.resend_api_key and self.owner_email:
+            return "resend"
+        if self.smtp_host and self.owner_email:
+            return "smtp"
+        return "none"
 
     @property
     def is_sqlite(self) -> bool:

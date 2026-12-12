@@ -1,13 +1,16 @@
-"""SMTP email notifications for new bookings."""
+"""SMTP / Resend email notifications for new bookings."""
 
 from __future__ import annotations
 
+import base64
 import logging
 import smtplib
 import socket
 from datetime import UTC, date, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
+
+import httpx
 
 from app.core.config import settings
 from app.core.constants import BRAND_EMAIL, BRAND_HOURS, BRAND_NAME, BRAND_PHONE, consult_label
@@ -316,27 +319,112 @@ def _open_connection(timeout: int) -> smtplib.SMTP:
     return server
 
 
-def _send(message: EmailMessage) -> tuple[str, str | None]:
-    """Send one message. Returns (status, error_message)."""
+def _send_via_smtp(message: EmailMessage) -> tuple[str, str | None]:
     try:
         with _open_connection(timeout=20) as server:
-            _login_and_send(server, message)
+            if settings.smtp_user:
+                server.login(settings.smtp_user, settings.smtp_password)
+            server.send_message(message)
         return "sent", None
     except Exception as exc:
-        logger.error("Email delivery failed to %s: %s", message["To"], exc)
+        logger.error("SMTP delivery failed to %s: %s", message["To"], exc)
         return "failed", str(exc)
 
 
-def _login_and_send(server: smtplib.SMTP, message: EmailMessage) -> None:
-    if settings.smtp_user:
-        server.login(settings.smtp_user, settings.smtp_password)
-    server.send_message(message)
+def _split_message(message: EmailMessage) -> tuple[str, str, list[dict]]:
+    """Extract text/html bodies and attachments from a multipart message."""
+    text_body = ""
+    html_body = ""
+    attachments: list[dict] = []
+    for part in message.walk():
+        if part.get_content_maintype() == "multipart":
+            continue
+        payload = part.get_content()
+        if part.get_content_maintype() == "multipart":  # pragma: no cover - defensive
+            continue
+        if part.get_content_disposition() == "attachment":
+            attachments.append(
+                {
+                    "filename": part.get_filename() or "attachment",
+                    "content": base64.b64encode(part.get_payload(decode=True)).decode(),
+                }
+            )
+        elif part.get_content_subtype() == "html":
+            html_body = payload
+        else:
+            text_body = payload
+    return text_body, html_body, attachments
+
+
+def _send_via_resend(message: EmailMessage) -> tuple[str, str | None]:
+    """Deliver through Resend's HTTPS API (port 443 — never blocked)."""
+    recipient = (message["To"] or "").strip()
+    if not recipient:
+        logger.warning("Skipping email with no recipient (subject=%r)", message["Subject"])
+        return "failed", "no recipient"
+
+    text_body, html_body, attachments = _split_message(message)
+
+    payload = {
+        "from": settings.resend_from or settings.mail_from or settings.smtp_user,
+        "to": [recipient],
+        "subject": message["Subject"],
+        "text": text_body,
+    }
+    if html_body:
+        payload["html"] = html_body
+    if message["Reply-To"]:
+        payload["reply_to"] = message["Reply-To"]
+    if attachments:
+        payload["attachments"] = attachments
+
+    try:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {settings.resend_api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=20,
+        )
+    except Exception as exc:
+        logger.error("Resend request failed for %s: %s", recipient, exc)
+        return "failed", str(exc)
+
+    if response.status_code >= 400:
+        detail = response.text[:300]
+        logger.error("Resend rejected %s (%s): %s", recipient, response.status_code, detail)
+        return "failed", f"HTTP {response.status_code}: {detail}"
+
+    return "sent", None
+
+
+def _send(message: EmailMessage) -> tuple[str, str | None]:
+    """Send one message using the configured transport."""
+    if settings.email_transport == "resend":
+        return _send_via_resend(message)
+    return _send_via_smtp(message)
 
 
 def verify_email_transport() -> tuple[bool, str | None]:
-    """Check SMTP credentials at startup. Returns (ok, error_message)."""
+    """Check the configured email transport at startup. Returns (ok, error_message)."""
     if not settings.email_enabled:
-        return False, "SMTP not configured"
+        return False, "Email not configured"
+
+    if settings.email_transport == "resend":
+        try:
+            response = httpx.get(
+                "https://api.resend.com/domains",
+                headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+                timeout=10,
+            )
+        except httpx.HTTPError as exc:
+            return False, f"Resend unreachable: {exc}"
+        if response.status_code in (401, 403):
+            return False, "Resend API key rejected"
+        return True, None
+
     try:
         with _open_connection(timeout=10) as server:
             if settings.smtp_user:
