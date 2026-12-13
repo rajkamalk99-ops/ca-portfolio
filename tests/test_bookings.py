@@ -9,6 +9,8 @@ def test_health(client: TestClient):
     body = response.json()
     assert body["ok"] is True
     assert "it-notice" in body["consult_types"]
+    assert "property" in body["consult_types"]
+    assert "others" in body["consult_types"]
 
 
 def test_create_booking_success(client: TestClient, valid_payload: dict):

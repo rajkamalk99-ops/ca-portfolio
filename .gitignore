@@ -29,7 +29,7 @@ htmlcov/
 !.env.example
 
 # --- data ---
-data/
+/data/
 *.db
 *.db-shm
 *.db-wal

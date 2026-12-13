@@ -8,7 +8,7 @@ const EMPTY = {
   phone: '',
   email: '',
   country: DEFAULT_COUNTRY,
-  city: '',
+  address: '',
   date: '',
   message: '',
 };
@@ -48,11 +48,11 @@ export function BookingForm({ initialType }) {
 
     const name = fields.name.trim();
     const phone = fields.phone.trim();
-    const city = fields.city.trim();
+    const address = fields.address.trim();
     const message = fields.message.trim();
 
-    if (!name || !phone || !city || !message) {
-      setError('Please fill in your name, city, phone and a short description.');
+    if (!name || !phone || !address || !message) {
+      setError('Please fill in your name, address, phone and a short description.');
       return;
     }
 
@@ -63,7 +63,7 @@ export function BookingForm({ initialType }) {
         phone,
         email: fields.email.trim() || null,
         country: countryByIso(fields.country).name,
-        city,
+        city: address,
         preferred_date: fields.date || null,
         consult_type: type,
         message,
@@ -76,7 +76,7 @@ export function BookingForm({ initialType }) {
         name,
         phone,
         email: fields.email.trim(),
-        city,
+        address,
         country: countryByIso(fields.country).name,
         typeName: chosen ? chosen.name : 'consultation',
         emailStatus: data.email,
@@ -100,7 +100,7 @@ export function BookingForm({ initialType }) {
 
   return (
     <>
-      <span className="kicker">Step 1 · Choose a consultation type</span>
+      <span className="kicker kicker-step">Step 1 · Choose a consultation type</span>
       <div className="consult-types">
         {CONSULT_TYPES.map((option) => (
           <div
@@ -120,7 +120,7 @@ export function BookingForm({ initialType }) {
         ))}
       </div>
 
-      <span className="kicker">Step 2 · Tell us about yourself</span>
+      <span className="kicker kicker-step">Step 2 · Tell us about yourself</span>
       <form className="consult-form" style={{ marginTop: 20 }} onSubmit={handleSubmit} noValidate>
         <div className="form-grid">
           <div>
@@ -138,12 +138,12 @@ export function BookingForm({ initialType }) {
             </select>
           </div>
           <div>
-            <label htmlFor="f-city">City *</label>
+            <label htmlFor="f-address">Address *</label>
             <input
-              id="f-city"
-              placeholder="e.g., Hyderabad"
-              value={fields.city}
-              onChange={update('city')}
+              id="f-address"
+              placeholder="Your address"
+              value={fields.address}
+              onChange={update('address')}
               required
             />
           </div>
@@ -186,13 +186,18 @@ export function BookingForm({ initialType }) {
             <textarea
               id="f-msg"
               rows={4}
-              placeholder="e.g., Received an income tax notice under Section 143(2) for AY 2024-25…"
+              placeholder="e.g., Received an income tax notice under Section 270(8) for AY 2024-25…"
               value={fields.message}
               onChange={update('message')}
               required
             />
           </div>
         </div>
+
+        <p className="form-note">
+          * A minimum of ₹1,000 is charged per booking. The final fee may vary based on the
+          specifics of your case.
+        </p>
 
         <div style={{ marginTop: 20 }}>
           <button type="submit" className="btn btn-gold" disabled={status === 'sending'}>

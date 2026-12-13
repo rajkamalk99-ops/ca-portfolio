@@ -6,7 +6,7 @@ export function Pathways() {
     <Section>
       <SectionHeading
         kicker="Service Pathways"
-        title="One firm for your entire tax journey"
+        title="One entity for your entire tax journey"
         text="Choose the pathway that matches your situation — every path leads to the right consultation."
       />
       <div className="grid grid-3">
