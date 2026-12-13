@@ -8,7 +8,7 @@ function BookingsTable({ bookings }) {
     <table>
       <thead>
         <tr>
-          <th>#</th>
+          <th>Ref</th>
           <th>Received</th>
           <th>Name</th>
           <th>Contact</th>
@@ -22,7 +22,7 @@ function BookingsTable({ bookings }) {
       <tbody>
         {bookings.map((booking) => (
           <tr key={booking.id}>
-            <td>{booking.id}</td>
+            <td>{booking.reference}</td>
             <td>{booking.created_at}</td>
             <td>
               <strong>{booking.name}</strong>

@@ -5,12 +5,14 @@ export function Hero() {
     <section className="hero">
       <div className="container">
         <h1>
-          Clarity in Tax. <span className="gold">Confidence</span> in every Financial Decision.
+          Clarity in Tax. <span className="gold">Confidence</span> in Every Financial Decision.
         </h1>
         <p className="sub">
-          FinTax Insights by CA Vivek helps individuals, families, NRIs, startups and established
-          businesses with tax notices, compliance, planning and corporate services — with clear
-          advice and dependable execution.
+          FinTax Insights by CA Vivek provides comprehensive tax, financial and corporate advisory
+          services to individuals, families, NRIs, startups and established businesses. From tax
+          notice representation and regulatory compliance to strategic tax planning and corporate
+          services, we deliver tailored solutions backed by professional expertise, clarity and
+          dependable execution.
         </p>
         <div className="hero-actions">
           <a className="btn btn-gold btn-hero-cta" href="#consult">
@@ -20,11 +22,11 @@ export function Hero() {
             Explore Services
           </a>
         </div>
-        <div className="hero-badges">
+        <ul className="hero-badges">
           {HERO_BADGES.map((badge) => (
-            <span key={badge}>{badge}</span>
+            <li key={badge}>{badge}</li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

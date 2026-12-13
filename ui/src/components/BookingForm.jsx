@@ -73,6 +73,7 @@ export function BookingForm({ initialType }) {
       const chosen = CONSULT_TYPES.find((c) => c.id === type);
       setConfirmation({
         id: data.id,
+        reference: data.reference,
         name,
         phone,
         email: fields.email.trim(),
@@ -216,8 +217,8 @@ export function BookingForm({ initialType }) {
             <h3>✓ Request received</h3>
             <p style={{ color: '#0a7a3d' }}>
               Thank you, {confirmation.name}. Your {confirmation.typeName} request (#
-              {confirmation.id}) has been received. We will contact you on {confirmation.phone} to
-              confirm the slot.
+              {confirmation.reference}) has been received. We will contact you on{' '}
+              {confirmation.phone} to confirm the slot.
             </p>
             <p className="small" style={{ marginTop: 8, color: '#0a7a3d' }}>
               {mailNote()}

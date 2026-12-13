@@ -1,5 +1,5 @@
 /**
- * Home-page insight cards.
+ * Home-page case-study cards.
  *
  * Each entry describes a real-world matter and how the team handled it.
  * Figures are illustrative of the engagement type — replace with verified
@@ -7,31 +7,45 @@
  */
 export const ARTICLES = [
   {
-    tag: 'Notices',
-    icon: '📨',
-    t: 'Section 270(1) Demand of ₹4.2L — Closed Without Litigation',
-    p: 'A salaried client received an intimation proposing a ₹4.2 lakh demand after the department mismatched her Form 168 TDS credits against the filed return.',
-    how: 'We rebuilt the credit trail from AIS and Form 168, reconciled every entry to the employer\u2019s quarterly statements, and filed a rectification under Section 287 with a line-by-line reconciliation annexure. The demand was fully dropped in 21 days — no scrutiny, no appeal, no cost to the client.',
-  },
-  {
-    tag: 'GST',
-    icon: '🧾',
-    t: 'GSTR-2B Mismatch: Restoring ₹18L of Blocked Input Tax Credit',
-    p: 'A trading entity had ₹18 lakh of input tax credit blocked because six vendors had not filed their GSTR-1 for two quarters.',
-    how: 'We mapped every invoice to the 2B gap, issued vendor-wise follow-up letters with a filing deadline, and filed a documented reply with the jurisdictional officer. Where vendors stayed non-compliant, we restructured the purchase workflow so credits could not lapse again. The credit was restored and the monthly reconciliation now closes in under an hour.',
-  },
-  {
     tag: 'NRI',
     icon: '✈️',
-    t: 'NRI Property Sale: TDS Reduced from 20% to 1.5% Before Registration',
-    p: 'An NRI seller was facing 20% TDS on a ₹2.4 crore apartment because the buyer\u2019s advisor applied the higher rate by default.',
-    how: 'We prepared the capital-gains computation, filed Form 128 for a lower-deduction certificate, and secured a 1.5% rate before the sale deed was executed. The client retained roughly ₹44 lakh that would otherwise have been locked in a refund cycle for 18 months.',
+    t: 'Double Taxation on ₹2.85 Cr Foreign ESOPs — Resolved via DTAA & RNOR Tie-Breaker',
+    p: 'A returning NRI executive received a scrutiny notice proposing ₹98 lakh in Indian tax on vested foreign RSUs and overseas dividends, after the system treated his entire global income as taxable in India.',
+    how: 'We established his Resident but Not Ordinarily Resident (RNOR) window under Section 6 and invoked the India–US DTAA tie-breaker rules alongside a proportionate vesting-period split. We filed a revised Form 67 reconciliation mapping foreign taxes withheld abroad, and the Assessing Officer accepted the treaty relief in full — eliminating the ₹98 lakh demand.',
+  },
+  {
+    tag: 'Notices',
+    icon: '📨',
+    t: 'Section 247 Search Assessment: ₹20.4 Cr Unexplained Asset Addition Deleted',
+    p: 'Following a search action under Section 247, the department proposed block assessment additions on ancestral gold jewellery and inter-family banking entries found in seized loose papers.',
+    how: 'We rebutted the statutory presumption under Section 524 by mapping the gold holdings to CBDT Circular 1916 limits, ancestral family partitions, and wealth-tax/ITR trails, while proving the banking entries were disclosed capital transfers. We secured a Section 250 release order for the seized jewellery and obtained a nil-addition block assessment order without prolonged appellate litigation.',
   },
   {
     tag: 'Planning',
     icon: '🎯',
-    t: 'Advance Tax for a Salaried Professional: Avoiding ₹38,000 in 424/425 Interest',
-    p: 'A senior employee with ESOP gains and rental income had paid no advance tax, assuming TDS on salary covered the entire liability.',
-    how: 'We projected the full-year liability in June, scheduled the four instalments against actual cash flow, and set up a quarterly review before each due date. The client paid on time and avoided ₹38,000 in interest under Sections 424 and 425.',
+    t: '₹6.4L HRA Scrutiny Disallowance — Dropped via Schedule III & Cash-Trail Proof',
+    p: 'A senior salaried professional faced a scrutiny reassessment disallowing ₹6.4 lakh of HRA exemption under Section 11 read with Schedule III (Table Sl. No. 11) because rent was paid to a parent co-owner.',
+    how: 'We compiled a watertight evidentiary dossier containing the registered leave-and-license agreement, month-on-month NEFT bank trails, landlord PAN records, and proof that the parent had duly offered the rental income in their own ITR. The Faceless Assessment Unit accepted the bona fides of the arrangement and dropped the entire proposed addition and penalty.',
+  },
+  {
+    tag: 'Planning',
+    icon: '🏠',
+    t: '₹9.2 Cr JDA Capital Gains Demand — Deferred Until Completion Certificate',
+    p: 'A landowner who entered into a registered Joint Development Agreement (JDA) received a reassessment notice taxing ₹9.2 crore in capital gains in the year of agreement execution, before receiving possession of his share of flats.',
+    how: 'We invoked the specific JDA deferral framework under Section 82, demonstrating that project completion had not occurred and no consideration had been received prior to the Completion Certificate, while structuring subsequent residential reinvestment exemptions. The reassessment proceeding was closed with zero tax payable in the interim year.',
+  },
+  {
+    tag: 'GST',
+    icon: '🧾',
+    t: 'Section 74 SCN of ₹6.15 Cr — Downgraded & Quashed on Bona Fide Classification',
+    p: 'A manufacturing enterprise received a Show Cause Notice under Section 74 alleging willful suppression and proposing ₹6.15 crore in differential GST plus 100% penalty over an HSN classification dispute.',
+    how: 'We established through prior audit records, board-approved pricing circulars, and HSN explanatory notes that all transactions were transparently reported in GSTR-1 and GSTR-3B with zero intent to evade tax. The adjudicating authority held that Section 74 could not be invoked on an interpretive classification issue and dropped both the extended-period demand and penalty.',
+  },
+  {
+    tag: 'GST',
+    icon: '🧾',
+    t: '₹82L Electronic Credit Ledger Block Lifted & ITC Restored Without Reversal',
+    p: "A B2B distributor's Electronic Credit Ledger was blocked under Rule 86A after an upstream supplier's registration was cancelled retrospectively, halting outward tax payments and working capital.",
+    how: 'We produced complete movement-of-goods proof — e-Way Bills, weighbridge slips, lorry receipts, bank payment trails, and warehouse inward registers — proving the transactions were genuine and predated the supplier\u2019s cancellation. Following our personal hearing representation, the Rule 86A block was lifted and the ₹82 lakh Input Tax Credit was fully restored.',
   },
 ];

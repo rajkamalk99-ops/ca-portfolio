@@ -197,7 +197,7 @@ case-insensitive. `settings` is a module-level cached singleton (`get_settings()
 | `CORS_ORIGINS` | `http://localhost:8000` | comma-separated (`NoDecode` + validator) |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | `5` / `600` | |
 | `SMTP_HOST`, `SMTP_PORT`(587), `SMTP_SECURE`(false), `SMTP_USER`, `SMTP_PASSWORD` | | |
-| `MAIL_FROM`, `OWNER_EMAIL`, `REPLY_TO` | `REPLY_TO=hello@fintaxinsights.in` | |
+| `MAIL_FROM`, `OWNER_EMAIL`, `REPLY_TO` | `REPLY_TO=supportteam@fintaxinsightsbycavivek.com` | |
 
 Derived properties: `email_enabled` (needs **both** `smtp_host` and `owner_email`),
 `is_sqlite`, `database_backend` (`sqlite`/`postgresql`/`other`).

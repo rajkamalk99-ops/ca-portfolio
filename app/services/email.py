@@ -9,15 +9,77 @@ import socket
 from datetime import UTC, date, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
 
 import httpx
 
 from app.core.config import settings
-from app.core.constants import BRAND_EMAIL, BRAND_HOURS, BRAND_NAME, BRAND_PHONE, consult_label
+from app.core.constants import (
+    BRAND_EMAIL,
+    BRAND_HOURS,
+    BRAND_NAME,
+    BRAND_PHONE,
+    BRAND_SOCIALS,
+    booking_reference,
+    consult_label,
+)
 from app.models.booking import Booking
 from app.schemas.booking import EmailDeliveryStatus
 
 logger = logging.getLogger(__name__)
+
+# Images are embedded as CID parts so they render without loading remote
+# resources (many clients block those by default). They live outside
+# app/static because Vite empties that directory on every build.
+EMAIL_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "email"
+LOGO_CID = "brand-logo@fintaxinsights.in"
+
+
+def _social_cid(name: str) -> str:
+    return f"social-{name.lower()}@fintaxinsights.in"
+
+
+def _inline_images() -> list[tuple[str, str, bytes]]:
+    """(content-id, filename, bytes) for the logo and social icons."""
+    assets = [(LOGO_CID, "logo.png")]
+    assets += [(_social_cid(social["name"]), social["icon"]) for social in BRAND_SOCIALS]
+
+    images: list[tuple[str, str, bytes]] = []
+    for cid, filename in assets:
+        path = EMAIL_ASSETS_DIR / filename
+        try:
+            images.append((cid, filename, path.read_bytes()))
+        except OSError:
+            logger.warning("Email asset missing, skipping: %s", path)
+    return images
+
+
+def _attach_inline_images(msg: EmailMessage) -> None:
+    for cid, filename, data in _inline_images():
+        msg.add_related(
+            data,
+            maintype="image",
+            subtype="png",
+            cid=f"<{cid}>",
+            filename=filename,
+            disposition="inline",
+        )
+
+
+def _with_inline_images(msg: EmailMessage, *, text: str, html: str) -> EmailMessage:
+    """Attach a text/HTML alternative plus the inline brand images.
+
+    ``add_related`` cannot convert an existing multipart/alternative, so the
+    body is built separately and attached to a multipart/related container.
+    """
+    body = EmailMessage()
+    body.set_content(text)
+    body.add_alternative(html, subtype="html")
+
+    msg.make_related()
+    msg.attach(body)
+    _attach_inline_images(msg)
+    return msg
 
 
 # --------------------------------------------------------------------------
@@ -62,6 +124,20 @@ def _row(label: str, value: str | None, *, multiline: bool = False) -> str:
     )
 
 
+def _social_links() -> str:
+    """Footer row of social icons, matching the site's bottom bar."""
+    links = []
+    for social in BRAND_SOCIALS:
+        links.append(
+            f'<a href="{_escape(social["href"])}" target="_blank" rel="noopener noreferrer" '
+            f'style="display:inline-block;margin:0 5px;text-decoration:none;">'
+            f'<img src="cid:{_social_cid(social["name"])}" width="28" height="28" '
+            f'alt="{_escape(social["name"])}" '
+            f'style="display:block;width:28px;height:28px;border:0;border-radius:50%;"/></a>'
+        )
+    return "".join(links)
+
+
 def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str:
     footer = (
         f'<p style="margin:20px 0 0;font-size:12.5px;line-height:1.6;color:#5b6b7c;">{footer_note}</p>'
@@ -73,8 +149,16 @@ def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str
 <body style="margin:0;padding:0;background:#f5f8fc;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#1f2a37;">
   <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
     <div style="background:#0b2447;border-radius:14px 14px 0 0;padding:22px 26px;">
-      <div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#fff;">FinTax Insights</div>
-      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e6c968;margin-top:2px;">by CA Vivek</div>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding:0 12px 0 0;vertical-align:middle;">
+          <img src="cid:{LOGO_CID}" width="44" height="44" alt="{_escape(BRAND_NAME)}"
+               style="display:block;width:44px;height:44px;border:0;border-radius:50%;"/>
+        </td>
+        <td style="vertical-align:middle;">
+          <div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#fff;">FinTax Insights</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e6c968;margin-top:2px;">by CA Vivek</div>
+        </td>
+      </tr></table>
     </div>
     <div style="background:#fff;border:1px solid #e3e9f2;border-top:none;border-radius:0 0 14px 14px;padding:26px;">
       <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:21px;color:#0b2447;">{heading}</h1>
@@ -85,8 +169,11 @@ def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str
       {footer}
     </div>
     <div style="padding:16px 4px;text-align:center;font-size:11.5px;line-height:1.6;color:#8b98a6;">
-      {_escape(BRAND_NAME)} · {_escape(BRAND_PHONE)} · {_escape(BRAND_EMAIL)}<br/>
-      {_escape(BRAND_HOURS)}
+      {_social_links()}
+      <div style="margin-top:10px;">
+        {_escape(BRAND_NAME)} · {_escape(BRAND_PHONE)} · {_escape(BRAND_EMAIL)}<br/>
+        {_escape(BRAND_HOURS)}
+      </div>
     </div>
   </div>
 </body></html>"""
@@ -98,32 +185,31 @@ def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str
 
 def _owner_message(booking: Booking) -> EmailMessage:
     label = consult_label(booking.consult_type)
+    reference = booking_reference(booking.id)
     msg = EmailMessage()
-    msg["Subject"] = f"New consultation request #{booking.id} — {label}"
+    msg["Subject"] = f"New consultation request #{reference} — {label}"
     msg["To"] = settings.owner_email
     if booking.email:
         msg["Reply-To"] = booking.email
     _apply_from(msg)
 
-    msg.set_content(
-        "\n".join(
-            [
-                f"New consultation request (#{booking.id})",
-                "",
-                f"Name:           {booking.name}",
-                f"Phone:          {booking.phone}",
-                f"Email:          {booking.email or '—'}",
-                f"Address:        {_location(booking)}",
-                f"Type:           {label}",
-                f"Preferred date: {booking.preferred_date or '—'}",
-                f"Received:       {booking.created_at}",
-                "",
-                "Message:",
-                booking.message,
-                "",
-                f"Manage: {settings.public_url}/admin.html",
-            ]
-        )
+    text = "\n".join(
+        [
+            f"New consultation request (#{reference})",
+            "",
+            f"Name:           {booking.name}",
+            f"Phone:          {booking.phone}",
+            f"Email:          {booking.email or '—'}",
+            f"Address:        {_location(booking)}",
+            f"Type:           {label}",
+            f"Preferred date: {booking.preferred_date or '—'}",
+            f"Received:       {booking.created_at}",
+            "",
+            "Message:",
+            booking.message,
+            "",
+            f"Manage: {settings.public_url}/admin.html",
+        ]
     )
 
     note = (
@@ -131,82 +217,77 @@ def _owner_message(booking: Booking) -> EmailMessage:
         if booking.email
         else "No email address was provided — call or WhatsApp instead."
     )
-    msg.add_alternative(
-        _shell(
-            heading="New consultation request",
-            intro=f"Request <strong>#{booking.id}</strong> was submitted through the website.",
-            rows="".join(
-                [
-                    _row("Name", booking.name),
-                    _row("Phone", booking.phone),
-                    _row("Email", booking.email or "—"),
-                    _row("Address", _location(booking)),
-                    _row("Type", label),
-                    _row("Preferred date", _format_date(booking.preferred_date)),
-                    _row("Received", str(booking.created_at)),
-                    _row("Message", booking.message, multiline=True),
-                ]
-            ),
-            footer_note=note,
+    html = _shell(
+        heading="New consultation request",
+        intro=f"Request <strong>#{reference}</strong> was submitted through the website.",
+        rows="".join(
+            [
+                _row("Name", booking.name),
+                _row("Phone", booking.phone),
+                _row("Email", booking.email or "—"),
+                _row("Address", _location(booking)),
+                _row("Type", label),
+                _row("Preferred date", _format_date(booking.preferred_date)),
+                _row("Received", str(booking.created_at)),
+                _row("Message", booking.message, multiline=True),
+            ]
         ),
-        subtype="html",
+        footer_note=note,
     )
-    return msg
+    return _with_inline_images(msg, text=text, html=html)
 
 
 def _customer_message(booking: Booking) -> EmailMessage:
     label = consult_label(booking.consult_type)
+    reference = booking_reference(booking.id)
     msg = EmailMessage()
-    msg["Subject"] = f"We've received your consultation request (#{booking.id})"
+    msg["Subject"] = f"We've received your consultation request (#{reference})"
     msg["To"] = booking.email or ""
     msg["Reply-To"] = settings.reply_to or BRAND_EMAIL
     _apply_from(msg)
 
-    msg.set_content(
-        "\n".join(
-            [
-                f"Dear {booking.name},",
-                "",
-                "Thank you for reaching out. We have received your consultation request "
-                "and will contact you shortly to confirm the appointment.",
-                "",
-                f"Reference:      #{booking.id}",
-                f"Consultation:   {label}",
-                f"Preferred date: {booking.preferred_date or 'Not specified'}",
-                "",
-                "Your message:",
-                booking.message,
-                "",
-                f"If you need to reach us sooner, call {BRAND_PHONE} or reply to this email.",
-                "",
-                BRAND_NAME,
-                BRAND_HOURS,
-            ]
-        )
+    text = "\n".join(
+        [
+            f"Dear {booking.name},",
+            "",
+            "Thank you for reaching out. We have received your consultation request "
+            "and CA Vivek or his Team will contact you shortly to proceed further.",
+            "",
+            f"Reference:      #{reference}",
+            f"Consultation:   {label}",
+            f"Preferred date: {booking.preferred_date or 'Not specified'}",
+            "",
+            "Your message:",
+            booking.message,
+            "",
+            f"If you need to reach us sooner, call {BRAND_PHONE} or reply to this email.",
+            "",
+            BRAND_NAME,
+            BRAND_HOURS,
+        ]
     )
 
-    msg.add_alternative(
-        _shell(
-            heading="We've received your request",
-            intro=(
-                f"Dear {_escape(booking.name)}, thank you for reaching out. We have received "
-                "your consultation request and will contact you shortly to confirm the appointment."
-            ),
-            rows="".join(
-                [
-                    _row("Reference", f"#{booking.id}"),
-                    _row("Consultation", label),
-                    _row("Preferred date", _format_date(booking.preferred_date)),
-                    _row("Your message", booking.message, multiline=True),
-                ]
-            ),
-            footer_note=(
-                f'Need to reach us sooner? Call <a href="tel:{_escape(BRAND_PHONE)}" '
-                f'style="color:#133a6d;">{_escape(BRAND_PHONE)}</a> or simply reply to this email.'
-            ),
+    html = _shell(
+        heading="We've received your request",
+        intro=(
+            f"Dear {_escape(booking.name)}, thank you for reaching out. We have received "
+            "your consultation request and CA Vivek or his Team will contact you shortly "
+            "to proceed further."
         ),
-        subtype="html",
+        rows="".join(
+            [
+                _row("Reference", f"#{reference}"),
+                _row("Consultation", label),
+                _row("Preferred date", _format_date(booking.preferred_date)),
+                _row("Your message", booking.message, multiline=True),
+            ]
+        ),
+        footer_note=(
+            f'Need to reach us sooner? Call <a href="tel:{_escape(BRAND_PHONE)}" '
+            f'style="color:#133a6d;">{_escape(BRAND_PHONE)}</a> or simply reply to this email.'
+        ),
     )
+    _with_inline_images(msg, text=text, html=html)
 
     # Attach calendar invite (.ics) when a preferred date is given
     ical = _build_ical(booking)
@@ -331,17 +412,29 @@ def _send_via_smtp(message: EmailMessage) -> tuple[str, str | None]:
 
 
 def _split_message(message: EmailMessage) -> tuple[str, str, list[dict]]:
-    """Extract text/html bodies and attachments from a multipart message."""
+    """Extract text/html bodies and attachments from a multipart message.
+
+    Inline images (the logo and social icons) are returned as attachments
+    carrying a ``content_id``, which is how Resend renders CID references.
+    """
     text_body = ""
     html_body = ""
     attachments: list[dict] = []
     for part in message.walk():
         if part.get_content_maintype() == "multipart":
             continue
-        payload = part.get_content()
-        if part.get_content_maintype() == "multipart":  # pragma: no cover - defensive
-            continue
-        if part.get_content_disposition() == "attachment":
+        if part.get_content_maintype() == "image":
+            content_id = (part.get("Content-ID") or "").strip("<>")
+            if not content_id:
+                continue
+            attachments.append(
+                {
+                    "filename": part.get_filename() or "image.png",
+                    "content": base64.b64encode(part.get_payload(decode=True)).decode(),
+                    "content_id": content_id,
+                }
+            )
+        elif part.get_content_disposition() == "attachment":
             attachments.append(
                 {
                     "filename": part.get_filename() or "attachment",
@@ -349,9 +442,9 @@ def _split_message(message: EmailMessage) -> tuple[str, str, list[dict]]:
                 }
             )
         elif part.get_content_subtype() == "html":
-            html_body = payload
-        else:
-            text_body = payload
+            html_body = part.get_content()
+        elif part.get_content_maintype() == "text":
+            text_body = part.get_content()
     return text_body, html_body, attachments
 
 
