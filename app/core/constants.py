@@ -54,6 +54,16 @@ class BookingStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+# Client-facing reference numbers start here, so the first booking is #1000
+# even though its database id is 1.
+REFERENCE_START = 1600
+
+
+def booking_reference(booking_id: int) -> int:
+    """Client-facing reference for a booking id (id 1 → 1000)."""
+    return REFERENCE_START + booking_id - 1
+
+
 def consult_label(consult_type: str) -> str:
     """Human-readable label for a consultation type id."""
     return CONSULT_TYPES.get(consult_type, consult_type)

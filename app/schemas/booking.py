@@ -3,9 +3,9 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
 
-from app.core.constants import CONSULT_TYPES, BookingStatus
+from app.core.constants import CONSULT_TYPES, BookingStatus, booking_reference
 
 ConsultTypeId = Literal[
     "it-notice",
@@ -84,6 +84,12 @@ class BookingRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def reference(self) -> int:
+        """Client-facing reference number (starts at 1000)."""
+        return booking_reference(self.id)
+
 
 class EmailDeliveryStatus(BaseModel):
     enabled: bool
@@ -96,6 +102,7 @@ class BookingCreated(BaseModel):
 
     ok: bool = True
     id: int
+    reference: int
     message: str = "Your consultation request has been received."
     email: EmailDeliveryStatus
 

@@ -20,8 +20,17 @@ def test_create_booking_success(client: TestClient, valid_payload: dict):
     body = response.json()
     assert body["ok"] is True
     assert body["id"] >= 1
+    assert body["reference"] == 1000 + body["id"] - 1
     assert body["email"]["enabled"] is False  # SMTP not configured in tests
     assert body["email"]["owner"] == "skipped"
+
+
+def test_reference_numbers_start_at_1000(client: TestClient, valid_payload: dict):
+    first = client.post("/api/bookings", json=valid_payload).json()
+    second = client.post("/api/bookings", json=valid_payload).json()
+
+    assert first["reference"] == 1000
+    assert second["reference"] == 1001
 
 
 def test_create_booking_without_email(client: TestClient, valid_payload: dict):
@@ -95,6 +104,7 @@ def test_admin_list_and_get(
     body = listing.json()
     assert body["total"] == 1
     assert body["bookings"][0]["id"] == created["id"]
+    assert body["bookings"][0]["reference"] == created["reference"]
     assert body["bookings"][0]["status"] == "new"
 
     single = client.get(f"/api/bookings/{created['id']}", headers=admin_headers)

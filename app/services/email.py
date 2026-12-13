@@ -20,6 +20,7 @@ from app.core.constants import (
     BRAND_NAME,
     BRAND_PHONE,
     BRAND_SOCIALS,
+    booking_reference,
     consult_label,
 )
 from app.models.booking import Booking
@@ -184,8 +185,9 @@ def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str
 
 def _owner_message(booking: Booking) -> EmailMessage:
     label = consult_label(booking.consult_type)
+    reference = booking_reference(booking.id)
     msg = EmailMessage()
-    msg["Subject"] = f"New consultation request #{booking.id} — {label}"
+    msg["Subject"] = f"New consultation request #{reference} — {label}"
     msg["To"] = settings.owner_email
     if booking.email:
         msg["Reply-To"] = booking.email
@@ -193,7 +195,7 @@ def _owner_message(booking: Booking) -> EmailMessage:
 
     text = "\n".join(
         [
-            f"New consultation request (#{booking.id})",
+            f"New consultation request (#{reference})",
             "",
             f"Name:           {booking.name}",
             f"Phone:          {booking.phone}",
@@ -217,7 +219,7 @@ def _owner_message(booking: Booking) -> EmailMessage:
     )
     html = _shell(
         heading="New consultation request",
-        intro=f"Request <strong>#{booking.id}</strong> was submitted through the website.",
+        intro=f"Request <strong>#{reference}</strong> was submitted through the website.",
         rows="".join(
             [
                 _row("Name", booking.name),
@@ -237,8 +239,9 @@ def _owner_message(booking: Booking) -> EmailMessage:
 
 def _customer_message(booking: Booking) -> EmailMessage:
     label = consult_label(booking.consult_type)
+    reference = booking_reference(booking.id)
     msg = EmailMessage()
-    msg["Subject"] = f"We've received your consultation request (#{booking.id})"
+    msg["Subject"] = f"We've received your consultation request (#{reference})"
     msg["To"] = booking.email or ""
     msg["Reply-To"] = settings.reply_to or BRAND_EMAIL
     _apply_from(msg)
@@ -250,7 +253,7 @@ def _customer_message(booking: Booking) -> EmailMessage:
             "Thank you for reaching out. We have received your consultation request "
             "and CA Vivek or his Team will contact you shortly to proceed further.",
             "",
-            f"Reference:      #{booking.id}",
+            f"Reference:      #{reference}",
             f"Consultation:   {label}",
             f"Preferred date: {booking.preferred_date or 'Not specified'}",
             "",
@@ -273,7 +276,7 @@ def _customer_message(booking: Booking) -> EmailMessage:
         ),
         rows="".join(
             [
-                _row("Reference", f"#{booking.id}"),
+                _row("Reference", f"#{reference}"),
                 _row("Consultation", label),
                 _row("Preferred date", _format_date(booking.preferred_date)),
                 _row("Your message", booking.message, multiline=True),

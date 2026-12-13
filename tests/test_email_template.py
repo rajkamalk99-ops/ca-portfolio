@@ -50,6 +50,16 @@ def test_inline_images_are_attached_with_content_ids(builder, booking: Booking):
     assert {_social_cid(social["name"]) for social in BRAND_SOCIALS} <= content_ids
 
 
+@pytest.mark.parametrize("builder", [_owner_message, _customer_message])
+def test_reference_number_starts_at_1000(builder, booking: Booking):
+    message = builder(booking)
+
+    assert "#1041" in message["Subject"]
+    text, html, _ = _split_message(message)
+    assert "#1041" in text
+    assert "#1041" in html
+
+
 def test_calendar_invite_is_still_a_plain_attachment(booking: Booking):
     _, _, attachments = _split_message(_customer_message(booking))
 

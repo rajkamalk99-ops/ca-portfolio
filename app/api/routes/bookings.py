@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.constants import BookingStatus
+from app.core.constants import BookingStatus, booking_reference
 from app.core.security import client_ip, rate_limiter, require_admin
 from app.db.session import get_db
 from app.models.booking import Booking
@@ -44,7 +44,11 @@ def create_booking(
     # cannot lose the booking or fail this request.
     delivery = send_booking_emails(booking)
 
-    return BookingCreated(id=booking.id, email=delivery)
+    return BookingCreated(
+        id=booking.id,
+        reference=booking_reference(booking.id),
+        email=delivery,
+    )
 
 
 @router.get(

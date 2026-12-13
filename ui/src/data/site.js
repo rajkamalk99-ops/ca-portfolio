@@ -28,10 +28,13 @@ export const TRUST_STATS = [
 ];
 
 export const HERO_BADGES = [
-  '✔ Notices & disputes',
-  '✔ ITR, TDS & GST filing',
-  '✔ NRI & FEMA advisory',
-  '✔ Business setup to CFO',
+  'Income Tax & GST Notices',
+  'ITR, TDS & GST Compliance',
+  'Property & Capital Gains Tax',
+  'HNI & Family Tax Planning',
+  'NRI Taxation & FEMA Repatriation',
+  'Incorporation, Audit & ROC',
+  'Virtual CFO & Business Restructuring',
 ];
 
 export const PATHWAYS = [

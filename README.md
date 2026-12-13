@@ -150,6 +150,10 @@ curl -X POST http://localhost:8000/api/bookings \
 Valid `consult_type` values: `it-notice`, `gst-notice`, `compliance`,
 `planning`, `nri`, `business`.
 
+The response carries both `id` (database primary key) and `reference` — the
+client-facing number shown in emails and the admin table. References start at
+**1000**, so the first booking is `#1000` while its `id` is `1`.
+
 Valid `status` values: `new`, `contacted`, `scheduled`, `completed`, `cancelled`.
 
 ---

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { ARTICLES } from '../../data/articles.js';
 import { Section, SectionHeading } from '../ui/Section.jsx';
 
-function CaseCard({ article }) {
+function CaseCard({ article, index }) {
   const [open, setOpen] = useState(false);
-  const panelId = `case-${article.tag.toLowerCase()}-detail`;
+  const panelId = `case-${index}-detail`;
 
   return (
     <article className={`article ${open ? 'open' : ''}`.trim()}>
@@ -51,9 +51,9 @@ export function Insights() {
         text="A closer look at recent engagements — the problem, the approach and the outcome. Select a card to see how we handled it."
         maxWidth={640}
       />
-      <div className="grid grid-2">
-        {ARTICLES.map((article) => (
-          <CaseCard article={article} key={article.t} />
+      <div className="grid grid-2 case-grid">
+        {ARTICLES.map((article, index) => (
+          <CaseCard article={article} index={index} key={article.t} />
         ))}
       </div>
     </Section>
