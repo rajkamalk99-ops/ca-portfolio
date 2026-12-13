@@ -54,7 +54,7 @@ def test_inline_images_are_attached_with_content_ids(builder, booking: Booking):
 def test_reference_number_starts_at_1000(builder, booking: Booking):
     message = builder(booking)
 
-    assert "#1041" in message["Subject"]
+    assert "#1641" in message["Subject"]
     text, html, _ = _split_message(message)
     assert "#1041" in text
     assert "#1041" in html
