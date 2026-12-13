@@ -20,6 +20,31 @@ BRAND_EMAIL = "supportteam@fintaxinsightsbycavivek.com"
 BRAND_PHONE = "+91-7799481603"
 BRAND_HOURS = "Available 24×7 across all time zones"
 
+# Mirrors ui/src/data/socials.js — keep the two lists in sync.
+# `icon` is a file under app/static/assets/email/.
+BRAND_SOCIALS: list[dict[str, str]] = [
+    {
+        "name": "LinkedIn",
+        "href": "https://www.linkedin.com/in/ca-vivek-reddy-k/",
+        "icon": "linkedin.png",
+    },
+    {
+        "name": "Instagram",
+        "href": "https://www.instagram.com/fintaxinsightsbyca.vivek/",
+        "icon": "instagram.png",
+    },
+    {
+        "name": "Facebook",
+        "href": "https://www.facebook.com/share/1AJiwchhKA/?mibextid=wwXIfr",
+        "icon": "facebook.png",
+    },
+    {
+        "name": "WhatsApp",
+        "href": "https://whatsapp.com/channel/0029VbDPNFJKwqSSnEubM71k",
+        "icon": "whatsapp.png",
+    },
+]
+
 
 class BookingStatus(StrEnum):
     NEW = "new"

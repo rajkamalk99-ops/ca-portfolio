@@ -5,7 +5,7 @@ export function Hero() {
     <section className="hero">
       <div className="container">
         <h1>
-          Clarity in Tax. <span className="gold">Confidence</span> in every Financial Decision.
+          Clarity in Tax. <span className="gold">Confidence</span> in Every Financial Decision.
         </h1>
         <p className="sub">
           FinTax Insights by CA Vivek helps individuals, families, NRIs, startups and established

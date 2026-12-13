@@ -8,7 +8,7 @@ export const SITE = {
   logo: '/assets/logo.png',
   phone: '+91-7799481603',
   phoneHref: 'tel:+917799481603',
-  email: 'hello@fintaxinsights.in',
+  email: 'supportteam@fintaxinsightsbycavivek.com',
   hours: '24×7 — enquiries and document sharing',
   footerBlurb:
     'Clear, practical and timely tax advice for individuals, families, NRIs, startups and established businesses. From routine compliance to complex disputes — one entity for your entire tax journey.',
