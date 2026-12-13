@@ -8,7 +8,7 @@ const SERVICE_LINKS = [
   ['Business & Corporate', '#business'],
 ];
 
-const FIRM_LINKS = [
+const ENTITY_LINKS = [
   ['About Us', '#about'],
   ['Tax Insights', '#home'],
   ['Book Consultation', '#consult'],
@@ -35,8 +35,8 @@ export function Footer() {
             ))}
           </div>
           <div>
-            <h4>Firm</h4>
-            {FIRM_LINKS.map(([label, href]) => (
+            <h4>Entity</h4>
+            {ENTITY_LINKS.map(([label, href]) => (
               <a href={href} key={label}>
                 {label}
               </a>

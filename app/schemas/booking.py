@@ -7,7 +7,18 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.constants import CONSULT_TYPES, BookingStatus
 
-ConsultTypeId = Literal["it-notice", "gst-notice", "compliance", "planning", "nri", "business"]
+ConsultTypeId = Literal[
+    "it-notice",
+    "gst-notice",
+    "itr-filing",
+    "gst-tds-returns",
+    "planning",
+    "nri",
+    "business",
+    "property",
+    "investment",
+    "others",
+]
 
 # Digits, spaces, +, -, parentheses, dots; 7–20 characters.
 PhoneStr = Annotated[

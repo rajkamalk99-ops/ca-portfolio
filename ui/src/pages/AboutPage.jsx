@@ -4,11 +4,24 @@ import { SideCard } from '../components/ui/Panels.jsx';
 import { SITE } from '../data/site.js';
 
 const EXPERTISE = [
-  'Direct tax — assessments, scrutiny, appeals and planning',
-  'GST & indirect tax — compliance, advisory and litigation support',
-  'FEMA & NRI taxation — cross-border transactions and repatriation',
-  'Business advisory — setup, accounting, audit, ROC and virtual CFO',
-  '[Add degrees, certifications and memberships — e.g., DISA, FAFD, IFRS]',
+  'Income Tax',
+  'GST',
+  'Financial & Tax Planning',
+  'Property & Capital Gains Advisory',
+  'NRI Taxation & Advisory',
+  'Business & Corporate Advisory',
+  'Accounting, Audit & Compliance',
+  'Investment & Wealth Planning',
+];
+
+const CITIES = [
+  'Hyderabad',
+  'Bangalore',
+  'Mumbai',
+  'Delhi',
+  'Noida',
+  'Gurgaon',
+  'Kolkata',
 ];
 
 export function AboutPage() {
@@ -17,31 +30,64 @@ export function AboutPage() {
       <PageHero
         crumb="About Us"
         title="About FinTax Insights by CA Vivek"
-        tag="A boutique tax and advisory firm built on one principle: clients deserve advice they can actually understand and act on."
+        tag="A professional tax, financial and advisory services platform backed by a dedicated team of Qualified Chartered Accountants."
       />
 
       <div className="container">
         <div className="page-grid">
           <div className="main-col">
-            <h2>The firm</h2>
             <p>
-              FinTax Insights is a full-service tax and business advisory practice founded and led by{' '}
-              <strong>CA Vivek Reddy</strong>. The firm serves individuals, families, NRIs, startups
-              and established businesses across India and abroad.
+              FinTax Insights by CA Vivek is a professional tax, financial and advisory services
+              platform backed by a dedicated team of Qualified Chartered Accountants, headed by{' '}
+              <strong>CA Vivek Reddy</strong>.
             </p>
             <p>
-              Every engagement — from a single ITR filing to a complex departmental dispute —
-              receives the same discipline: understand completely, document rigorously, and
-              communicate plainly.
+              With over 15 years of professional experience, we are committed to delivering
+              comprehensive, reliable and practical financial and tax solutions to individuals,
+              families, professionals, entrepreneurs and businesses.
+            </p>
+            <p>
+              Having served 5,000+ clients across India and overseas, we combine professional
+              expertise with a technology-driven approach to make quality financial and tax advisory
+              services accessible to clients across geographical boundaries.
+            </p>
+            <p>
+              With a pan-India virtual presence and service capabilities across major metropolitan
+              cities, including {CITIES.slice(0, -1).join(', ')} and {CITIES[CITIES.length - 1]}, we
+              serve clients throughout India and internationally, including Non-Resident Indians
+              (NRIs) seeking professional assistance with their Indian tax and financial matters.
             </p>
 
-            <h2>Professional expertise &amp; experience</h2>
+            <h2>Our areas of expertise</h2>
             <Checklist items={EXPERTISE} />
+
+            <h2>Our vision — introducing Your Family CA</h2>
+            <p>
+              As part of our vision to make professional financial guidance accessible to every
+              family, FinTax Insights by CA Vivek is building <strong>Your Family CA</strong>, a
+              dedicated family-centric financial advisory platform.
+            </p>
+            <p>
+              We believe that financial planning should go beyond individuals and address the
+              financial needs of the entire family. Income, investments, taxation, properties,
+              savings, liabilities, wealth creation and succession planning are all interconnected
+              aspects of a family&rsquo;s financial journey.
+            </p>
+            <p>
+              Your Family CA aims to bring all these aspects together by providing families with
+              dedicated Chartered Accountant support and coordinated financial guidance under one
+              platform.
+            </p>
+            <p>
+              Our vision is to establish a trusted Chartered Accountant as an integral part of every
+              family&rsquo;s financial journey, helping them organise, manage, protect and grow their
+              wealth across generations.
+            </p>
 
             <h2>Where we work</h2>
             <p>
-              The practice is available across all metropolitan cities in India, and digitally
-              available all over the world — so your location never gets in the way of good advice.
+              A pan-India virtual presence with service capabilities across major metropolitan
+              cities — so your location never gets in the way of good advice.
             </p>
             <Checklist items={SITE.reach} />
           </div>

@@ -84,7 +84,7 @@ export function Header({ activePage }) {
       <header className="site-header">
         <div className="container navwrap">
           <a className="brand" href="#home">
-            <span className="mark">{SITE.mark}</span>
+            <img className="brand-logo" src={SITE.logo} alt={`${SITE.name} ${SITE.tagline}`} />
             <span className="brand-text">
               {SITE.name}
               <small>{SITE.tagline}</small>

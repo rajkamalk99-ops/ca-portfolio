@@ -37,7 +37,7 @@ def _escape(value: object) -> str:
 
 
 def _location(booking: Booking) -> str:
-    """City and country as one line, skipping whichever is missing."""
+    """Address and country as one line, skipping whichever is missing."""
     parts = [part for part in (booking.city, booking.country) if part]
     return ", ".join(parts) if parts else "—"
 
@@ -86,8 +86,7 @@ def _shell(*, heading: str, intro: str, rows: str, footer_note: str = "") -> str
     </div>
     <div style="padding:16px 4px;text-align:center;font-size:11.5px;line-height:1.6;color:#8b98a6;">
       {_escape(BRAND_NAME)} · {_escape(BRAND_PHONE)} · {_escape(BRAND_EMAIL)}<br/>
-      {_escape(BRAND_HOURS)}<br/>
-      General information only — not professional advice.
+      {_escape(BRAND_HOURS)}
     </div>
   </div>
 </body></html>"""
@@ -114,7 +113,7 @@ def _owner_message(booking: Booking) -> EmailMessage:
                 f"Name:           {booking.name}",
                 f"Phone:          {booking.phone}",
                 f"Email:          {booking.email or '—'}",
-                f"Location:       {_location(booking)}",
+                f"Address:        {_location(booking)}",
                 f"Type:           {label}",
                 f"Preferred date: {booking.preferred_date or '—'}",
                 f"Received:       {booking.created_at}",
@@ -141,7 +140,7 @@ def _owner_message(booking: Booking) -> EmailMessage:
                     _row("Name", booking.name),
                     _row("Phone", booking.phone),
                     _row("Email", booking.email or "—"),
-                    _row("Location", _location(booking)),
+                    _row("Address", _location(booking)),
                     _row("Type", label),
                     _row("Preferred date", _format_date(booking.preferred_date)),
                     _row("Received", str(booking.created_at)),

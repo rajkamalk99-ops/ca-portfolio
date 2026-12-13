@@ -3,18 +3,22 @@
 from enum import StrEnum
 
 CONSULT_TYPES: dict[str, str] = {
-    "it-notice": "Income Tax Notice Consultation",
-    "gst-notice": "GST Notice Consultation",
-    "compliance": "Tax Compliance Consultation",
+    "it-notice": "Income Tax Notices",
+    "gst-notice": "GST Notices",
+    "itr-filing": "ITR Filings",
+    "gst-tds-returns": "GST & TDS Return Filings",
     "planning": "Tax & Financial Planning Consultation",
     "nri": "NRI Tax Consultation",
     "business": "Business & Corporate Consultation",
+    "property": "Property Tax & Purchase Consultation",
+    "investment": "General Investment Advisory",
+    "others": "Others",
 }
 
 BRAND_NAME = "FinTax Insights by CA Vivek"
 BRAND_EMAIL = "supportteam@fintaxinsightsbycavivek.com"
-BRAND_PHONE = "+91-XXXXXXXXXX"
-BRAND_HOURS = "Mon–Sat, 10:00 AM – 7:00 PM IST"
+BRAND_PHONE = "+91-7799481603"
+BRAND_HOURS = "Available 24×7 across all time zones"
 
 
 class BookingStatus(StrEnum):

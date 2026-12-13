@@ -7,7 +7,14 @@ export function BottomBar() {
       <span className="follow-label">Follow us at</span>
       <div className="soc">
         {SOCIALS.map((social) => (
-          <a href="#" aria-label={social.label} title={social.label} key={social.name}>
+          <a
+            href={social.href}
+            aria-label={social.label}
+            title={social.label}
+            target="_blank"
+            rel="noopener noreferrer"
+            key={social.name}
+          >
             <svg viewBox="0 0 24 24">
               <path d={social.path} />
             </svg>

@@ -12,7 +12,7 @@ function BookingsTable({ bookings }) {
           <th>Received</th>
           <th>Name</th>
           <th>Contact</th>
-          <th>Location</th>
+          <th>Address</th>
           <th>Type</th>
           <th>Preferred</th>
           <th>Message</th>

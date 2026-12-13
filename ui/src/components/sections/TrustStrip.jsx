@@ -15,10 +15,6 @@ export function TrustStrip() {
             </div>
           ))}
         </div>
-        <p className="small muted center" style={{ paddingBottom: 14 }}>
-          * Sample figures shown for layout — replace with verified numbers and ratings compliant
-          with professional rules.
-        </p>
       </div>
     </div>
   );
