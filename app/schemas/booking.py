@@ -87,7 +87,7 @@ class BookingRead(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def reference(self) -> int:
-        """Client-facing reference number (starts at 1000)."""
+        """Client-facing reference number (starts at 1600)."""
         return booking_reference(self.id)
 
 
